@@ -5,7 +5,7 @@
 <h3 align="center">Apple's on-device model, put to work on your own files.</h3>
 
 <p align="center">
-  <a href="https://github.com/P-YI/OnBud/releases"><img src="https://img.shields.io/badge/version-0.2.7-blue" alt="Version 0.2.7"></a>
+  <a href="https://github.com/P-YI/OnBud/releases"><img src="https://img.shields.io/badge/version-0.2.8-blue" alt="Version 0.2.8"></a>
   <a href="https://developer.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-26%20Tahoe%2B-000000?logo=apple&logoColor=white" alt="macOS 26 Tahoe+"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/Apple%20silicon-M1%2B-555555?logo=apple&logoColor=white" alt="Apple silicon"></a>
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift"></a>
@@ -50,15 +50,16 @@ nothing leaves it unless you turn on a plugin that says so.
 
 | Version | What's new |
 |---|---|
+| [0.2.8](docs/release-notes-0.2.8.md) | Questions about photos and screenshots · Stop also stops apfel |
 | [0.2.7](docs/release-notes-0.2.7.md) | Update check with your consent · one-click update · faster folder search |
 | [0.2.6](docs/release-notes-0.2.6.md) | Stop and Undo buttons · conversions written atomically · missing-folder fallback |
-| [0.2.5](docs/release-notes-0.2.5.md) | Choice buttons instead of guesses · image size targets · PDF merges with page picks · absolute-path answers |
 
 <details>
 <summary>Earlier releases</summary>
 
 | Version | What's new |
 |---|---|
+| [0.2.5](docs/release-notes-0.2.5.md) | Choice buttons instead of guesses · image size targets · PDF merges with page picks · absolute-path answers |
 | [0.2.4](docs/release-notes-0.2.4.md) | Mac actions in plain English are carried out · volume, brightness, Wi-Fi, Bluetooth, Trash and more · vetted recipes |
 | [0.2.3](docs/release-notes-0.2.3.md) | A path in the request sets the work folder · LaTeX compiles the named file · translation fixes |
 | [0.2.2](docs/release-notes-0.2.2.md) | System Settings panes · Codex usage · quick answers by code · general questions as chat |
@@ -101,7 +102,7 @@ brew trust --cask p-yi/onbud/onbud      # Homebrew 7+: allow this one third-part
 brew install --cask p-yi/onbud/onbud
 ```
 
-**DMG:** download `OnBud-0.2.7.dmg` from [Releases](https://github.com/P-YI/OnBud/releases) and drag
+**DMG:** download `OnBud-0.2.8.dmg` from [Releases](https://github.com/P-YI/OnBud/releases) and drag
 OnBud to Applications.
 
 > [!NOTE]
@@ -154,7 +155,7 @@ may do and what may leave the Mac; a skill eval checks every change against thos
 | Skill | What it does | May | Leaves the Mac | Uses |
 |---|---|---|---|---|
 | core | triage, routing, the final answer and its citation checks, memory, the escalation decision | read, propose | nothing | Router model (optional) |
-| files | find files by name, topic or content; answer questions about PDFs (with OCR), Word, slides, sheets, iWork, HWPX, images | read, propose | nothing | Spotlight |
+| files | find files by name, topic or content; answer questions about PDFs (with OCR), Word, slides, sheets, iWork, HWPX; photos and screenshots seen by the on-device model with their OCR text (macOS 27) | read, propose | nothing | Spotlight |
 | code | edits tried in a sandbox with your tests, local code jobs on their own branch, docstrings, error triage, renames | read, propose, local jobs | code being completed (Copilot) or a redacted task (Codex), only when those are on | GitHub Copilot, Codex |
 | git | repository state, change summaries, commit messages, release notes, PRs and checks (read-only), local jobs | read, propose, local jobs | GitHub API queries | git, `gh` |
 | writing | LaTeX compile, error fixes, citation and reference checks, CSV → tables; short drafts; translation | read, propose | nothing | LaTeX, Translation languages |

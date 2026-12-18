@@ -4,8 +4,8 @@
 #   brew install --cask p-yi/onbud/onbud
 # apps/spotlight/scripts/release.sh updates version and sha256 for each release.
 cask "onbud" do
-  version "0.2.7"
-  sha256 "be4f7626135ef7fa1f29c7dba3241181b6315640944b87ab5bb1da1947069256"
+  version "0.2.8"
+  sha256 "e9ca8d009a683691d154fbd107925807e701ef5d44ef78fbf0ec89ca4daf0b79"
 
   url "https://github.com/P-YI/OnBud/releases/download/v#{version}/OnBud-#{version}.dmg"
   name "OnBud"

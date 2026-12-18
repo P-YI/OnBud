@@ -201,3 +201,27 @@ test("Korean fallback translation is dropped when it would transliterate names",
   const out2 = await new Controller({ afm }).handle({ prompt: "README.md 편지 보낸 사람이 누구야?", root });
   assert.match(out2.answer!, /Jordan Lee-Moreno/);
 });
+
+test("attached text is evidence that overrides memory and earlier answers", async () => {
+  const { attachedTexts } = await import("../services/controller/controller.ts");
+  const q = 'What day is the launch? Answer with the day only.\n\nText (clipboard):\n"""\nTeam update: the launch moved to Thursday because of QA.\n"""';
+  assert.deepEqual(attachedTexts(q), [{ source: "clipboard", text: "Team update: the launch moved to Thursday because of QA." }]);
+  assert.deepEqual(attachedTexts("no attachment here"), []);
+  const seen: string[] = [];
+  const afm = new FakeAFM((r) => {
+    seen.push(r.user);
+    if (isTriage(r)) return triage("document_question");
+    if (isPick(r)) return { json: { action: "respond_directly" } };
+    if (isAnswer(r)) return { json: { quotes: ["the launch moved to Thursday"], answer: "Thursday", needs_escalation: false, assumptions: [] } };
+    return { failure: "empty" };
+  });
+  const recalls: string[] = [];
+  const memory = { recall: (_p: string, q2: string) => { recalls.push(q2); return [{ kind: "episode", text: "Q: Summarize notes.md\nA: The release is planned for Friday.", paths: ["notes.md"] }]; }, remember() {} } as any;
+  const out = await new Controller({ afm, memory }).handle({ prompt: q, root });
+  assert.equal(out.answer, "Thursday");
+  const capsule = seen.find((u) => /EVIDENCE/.test(u)) ?? "";
+  assert.match(capsule, /\[text the user attached to this request \(clipboard\)[^\]]*\]\nTeam update: the launch moved to Thursday/);
+  assert.match(capsule, /where they disagree, the attached text wins/);
+  assert.doesNotMatch(capsule, /planned for Friday/);
+  assert.deepEqual(recalls, []);
+});

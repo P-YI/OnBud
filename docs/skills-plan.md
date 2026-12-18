@@ -949,3 +949,36 @@ Tests: edit-session-finder.test.ts (+1). npm test 234/234; skill eval 63/63. Rep
 - **Stop and Undo buttons.**
 
 Tests: tests/undo-cancel.test.ts (5); spotlight-smoke (+3). npm test 242/242; skill eval 63/63. Launcher buttons not yet tried by hand.
+
+## 42. apfel 1.20 and image questions (2026-12-18, macOS 27.3)
+
+**apfel 1.16 → 1.20.**
+- **Upgrade:** `brew upgrade apfel`. /health now reports the model variant ("AFM 3 Core Advanced"); context is still 8192.
+- **Stop:** 1.17.1 cancels abandoned requests, so Stop (§41) now also stops generation on the apfel side.
+- **Schema order:** since 1.18, schema properties are generated in the declared order (before, effectively alphabetical). The answer schema writes `quotes` first. With the same evals, the two orders tie (core+files ×2: 26/27 each run). Quotes-first misses an Italian case by escalating; answer-first misses a Spanish case with a placeholder answer. Quotes-first, the grounding design, is kept.
+- **Spanish detection:** `languageOf` read a short Spanish answer ("La carpeta services contiene …") as Italian. It now has distinctively Spanish words (carpeta, archivo, también, además, según, siguientes, estos/estas).
+- **Folder overview paths:** summaries that copy a path from their file (`routing.yaml` in policies/ROUTING.md) now write it from the project root (`policies/routing.yaml`). A name that is no file loses its code marks (`rootPaths`, inventory.ts).
+- **Skill eval:** 62/63 on 27.3 before and after (the remaining misses are listed above). npm test 245/245.
+
+**Image questions** (`image-skill.ts`; `AFMRequest.images` → apfel `image_url`; images scaled to ≤1024 px JPEG, originals untouched; on device):
+
+| 27 questions | OCR text only (before) | image only | image + OCR |
+|---|---|---|---|
+| text: receipt, invoice, notice, table, dialog (8) | 8/8 | 7/8 | 8/8 |
+| visual: chart, shapes, colours, 10 photos (15) | 1/15 | 14/15 | 14/15 |
+| small or dense text: log, terms (4) | 4/4 | 0/4 (invented numbers) | 4/4 |
+| total | 13/27 | 21/27 | 26/27 |
+
+- **Method:** the skill sends the image and its OCR text together, naming the request language. That gave 27/27, 1.3 s on average, with no false number warnings.
+- **Exceptions:** an image with over ~3,500 OCR characters (a scanned page) is answered from the OCR text only. A failed image call falls back to OCR, and the answer says so.
+- **Number check:** numbers of 3+ digits in an answer that OCR did not read are flagged.
+- **Routing:** every attached file an image (1–4), and no convert/resize/compress/merge words, means the image skill. This runs before "스크린샷" is read as "take a screenshot".
+
+Tests: tests/image-skill.test.ts (3; fixtures tests/fixtures/images: a synthetic receipt and a text page).
+
+**On hold** (GitHub build, not a signed release): Private Cloud Compute (needs the managed entitlement `com.apple.developer.private-cloud-compute` and a signed app) and Siri AI tools (`@AppIntent(.tool)`, developer preview).
+
+**Follow-up before 0.2.8 (launcher smoke, 2026-12-18):**
+- **Attached text loses to memory.** After "Summarize notes.md", a new question with attached text ("the launch moved to Thursday") was answered "Friday" from the earlier answer recalled as memory: since apfel 1.20 writes quotes first, and quotes come from EVIDENCE, the attached text (only in GOAL) lost. Attached text blocks are now the first evidence, with a constraint that they win over files, memory and earlier turns, and memory is not recalled for such a request. Repro: 4/4 Thursday (was 1 of 2 Friday).
+- **Folder listings.** "Spiega … cosa contiene la cartella services" escalated: the listing had folder names only. Listings now state "X/ holds N folders and M files directly", and each subfolder shows "(a folder; inside it: a, b, … and N more)", names only, through the gate. A first format without the count header made AFM take a subfolder's files as the folder's own.
+- **Results:** skill eval 63/63, core ×2 18/18; npm test 246/246.

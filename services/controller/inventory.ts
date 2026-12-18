@@ -6,8 +6,8 @@
 //   3. the controller renders the list itself, so the answer can only contain files that exist.
 // This replaces a free tool loop, which failed on this task: AFM invented "docs/project_overview.md".
 
-import { readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { AFMProvider } from "../afm-adapter/provider.ts";
 import { humanSize, kindOf, readDocument, type DocInfo, type DocKind } from "../context-builder/documents.ts";
@@ -109,7 +109,7 @@ export async function buildInventory(root: string, prompt: string, deps: Invento
     const cached = deps.memory?.fileSummary(deps.projectHash, f, root, korean ? "lang:ko" : "lang:en");
     if (cached) {
       const j = safeJson(cached.text);
-      if (j) { items.push({ info, title: j.title, docType: j.doc_type, summary: j.summary, source: "memory" }); continue; }
+      if (j) { items.push({ info, title: j.title, docType: j.doc_type, summary: rootPaths(j.summary, f, root), source: "memory" }); continue; }
     }
     if (!info.text) {
       items.push({ info, docType: kind, summary: korean ? "본문 텍스트를 읽지 못했어요 (메타데이터만 있음)." : "No readable text (metadata only).", source: "metadata" });
@@ -155,7 +155,7 @@ export async function buildInventory(root: string, prompt: string, deps: Invento
       const j = r.json as { title: string; doc_type: string; summary: string };
       j.title = (j.title || info.title || "").replace(/\s+/g, " ").trim();
       if (kind === "code") j.doc_type = "code";
-      items.push({ info, title: j.title, docType: j.doc_type, summary: j.summary.replace(/\s+/g, " ").trim(), source: "afm" });
+      items.push({ info, title: j.title, docType: j.doc_type, summary: rootPaths(j.summary.replace(/\s+/g, " ").trim(), f, root), source: "afm" });
       const langOk = !korean || hasHangul(j.summary);
       if (langOk) deps.memory?.remember(deps.projectHash, {
         kind: "file_summary", text: JSON.stringify(j), paths: [f], keywords: [korean ? "lang:ko" : "lang:en", j.doc_type],
@@ -167,6 +167,18 @@ export async function buildInventory(root: string, prompt: string, deps: Invento
     }
   }
   return { dir, items, skipped, total: files.length, korean };
+}
+
+/** Paths a summary copies from its file are relative to that file's folder (ROUTING.md mentions `routing.yaml`,
+ *  which is policies/routing.yaml): written from the project root, so they are right and can be opened. A quoted
+ *  name that is not a file in either place loses its code marks, so it is not shown as a path. */
+export function rootPaths(summary: string, file: string, root: string): string {
+  return summary.replace(/`([^`\s]+\.[A-Za-z0-9]{1,6}|[^`\s]+\/[^`\s]*)`/g, (all, p: string) => {
+    if (p.startsWith("/") || p.startsWith("~") || existsSync(resolve(root, p))) return all;
+    const near = join(dirname(file), p);
+    if (existsSync(resolve(root, near))) return `\`${near}\``;
+    return p;
+  });
 }
 
 function safeJson(s: string): any { try { return JSON.parse(s); } catch { return undefined; } }

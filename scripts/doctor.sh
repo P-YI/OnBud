@@ -24,6 +24,10 @@ for c in fm apfel opencode ollama brew git node python3 uv cursor code; do
   printf '  %-9s %s\n' "$c" "${p:-(not found)}"
 done
 command -v apfel >/dev/null && printf '  apfel version:    %s\n' "$(apfel --version 2>&1 | head -1)"
+AV="$(apfel --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)"
+if [ -n "$AV" ] && [ "$(printf '%s\n1.17.1\n' "$AV" | sort -V | head -1)" != "1.17.1" ]; then
+  printf '  apfel advice:     %s is older than 1.17.1; run `brew upgrade apfel` (Stop, image questions)\n' "$AV"
+fi
 command -v opencode >/dev/null && printf '  opencode version: %s\n' "$(opencode --version 2>&1 | head -1)"
 
 section "AFM model (apfel --model-info)"

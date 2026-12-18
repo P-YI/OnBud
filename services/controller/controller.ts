@@ -186,6 +186,10 @@ export function answerSchema(evidencePaths: string[]) {
   if (evidencePaths.length) props.cited_files = { type: "array", items: { type: "string", enum: evidencePaths.slice(0, 30) }, description: "Files from EVIDENCE the answer is based on; empty if none" };
   props.needs_escalation = ANSWER_SCHEMA.properties.needs_escalation;
   props.assumptions = ANSWER_SCHEMA.properties.assumptions;
+  // Property order is generation order since apfel 1.18 (before, the fields came out alphabetically, answer first).
+  // Quotes first is the grounding design: the answer is written after the exact phrases it relies on. Compared on
+  // apfel 1.20 (core+files ×2, 2026-12-18): both orders 26/27 per run; quotes-first missed by escalating (safe),
+  // answer-first by a placeholder answer ("[listing of services/]"), so quotes-first stays.
   return { type: "object" as const, properties: props, required: Object.keys(props), additionalProperties: false };
 }
 
@@ -327,6 +331,11 @@ export function namedDocuments(prompt: string, root: string, ties?: string[]): {
     return [];
   }
   return [{ path: scored[0].path }];
+}
+
+/** Text blocks the launcher attaches to a request: 'Text (clipboard):\n"""\n…\n"""'. */
+export function attachedTexts(prompt: string): { source: string; text: string }[] {
+  return [...prompt.matchAll(/\n\nText \(([^)\n]{1,40})\):\n"""\n([\s\S]*?)\n"""/g)].map((m) => ({ source: m[1], text: m[2] })).filter((a) => a.text.trim());
 }
 
 export function identifiers(prompt: string): string[] {
@@ -560,10 +569,22 @@ export function namedDirs(prompt: string, root: string): string[] {
   }
   return [...new Set(out)];
 }
+/** A folder's entries; each subfolder with a sample of what is in it ("controller/ — 31 items: controller.ts, …").
+ *  Folder names alone made AFM ask to escalate "what does services contain?" (it could not say what the parts are;
+ *  apfel 1.20, 2026-12-18). Names only, never contents; secret files are left out (security gate). */
 function listing(root: string, rel: string): string {
+  const visible = (dir: string) => readdirSync(resolve(root, dir), { withFileTypes: true })
+    .filter((e) => !e.name.startsWith(".") && e.name !== "node_modules" && gatePath(join(dir, e.name), root, "read").verdict === "allow");
   try {
-    return readdirSync(resolve(root, rel), { withFileTypes: true }).filter((e) => !e.name.startsWith(".")).slice(0, 60)
-      .map((e) => e.isDirectory() ? `${e.name}/` : `${e.name} (${humanSize(statSync(resolve(root, rel, e.name)).size)})`).join("\n");
+    const all = visible(rel);
+    const dirs = all.filter((e) => e.isDirectory()).length, files = all.length - dirs;
+    const head = `${rel === "." ? "This folder" : `${rel}/`} holds ${dirs} folder${dirs === 1 ? "" : "s"} and ${files} file${files === 1 ? "" : "s"} directly:`;
+    return [head, ...all.slice(0, 60).map((e) => {
+      if (!e.isDirectory()) return `- ${e.name} (a file, ${humanSize(statSync(resolve(root, rel, e.name)).size)})`;
+      let inner: string[] = [];
+      try { inner = visible(join(rel, e.name)).sort((a, b) => Number(a.isDirectory()) - Number(b.isDirectory()) || a.name.localeCompare(b.name)).map((c) => (c.isDirectory() ? `${c.name}/` : c.name)); } catch { /* unreadable */ }
+      return inner.length ? `- ${e.name}/ (a folder; inside it: ${inner.slice(0, 5).join(", ")}${inner.length > 5 ? ` and ${inner.length - 5} more` : ""})` : `- ${e.name}/ (an empty folder)`;
+    })].join("\n");
   } catch { return "(unreadable)"; }
 }
 
@@ -1227,6 +1248,15 @@ export class Controller {
         : ["No project folder is open, so no files are available. Answer from general knowledge and the conversation; if the question needs files, say which folder to open."],
       evidence: task.history ? [{ label: "conversation so far", body: redact(task.history).text.slice(-3000) }] : [],
     };
+    // Text attached to the request (the launcher's clipboard / selection: 'Text (clipboard): """…"""') is the source
+    // the question is about, so it is evidence that overrides files, memory and earlier turns (2026-12-18: since
+    // apfel 1.20 writes the quotes first, and quotes come from EVIDENCE, an earlier answer recalled from memory —
+    // "the release is planned for Friday" — beat the attached "moved to Thursday").
+    const attached = attachedTexts(prompt);
+    if (attached.length) {
+      capsule.constraints.unshift("The user attached text to this request: answer from it. Files, memory and earlier turns only add to it; where they disagree, the attached text wins.");
+      capsule.evidence.push(...attached.map((a) => ({ label: `text the user attached to this request (${a.source}) — the source to answer from`, body: redact(a.text).text.slice(0, 6000) })));
+    }
 
     if (route === "ASK_USER" && reasonCode.startsWith("decima") && health.ok) {
       // Decima thinks the request is ambiguous: AFM writes the one clarifying question.
@@ -1449,7 +1479,8 @@ export class Controller {
   private async gather(taskId: string, afm: AFMProvider, root: string, proj: string, prompt: string, files: { path: string; line?: number }[],
     taskType: TaskType, capsule: Capsule, steps: Step[], doc: { frame?: Frame; title?: string; lines?: string } = {}): Promise<string | undefined> {
     // 4a. Memory (advisory, oldest block → dropped first under budget pressure)
-    const recalled = this.memory?.recall(proj, prompt, { k: 3, root }) ?? [];
+    // not with attached text: earlier answers are about an earlier state and may contradict it
+    const recalled = attachedTexts(prompt).length ? [] : this.memory?.recall(proj, prompt, { k: 3, root }) ?? [];
     if (recalled.length) {
       capsule.evidence.push({ label: "memory from earlier sessions (may be stale; verify against files)", body: renderMemory(recalled) });
       steps.push({ kind: "memory", detail: `${recalled.length} notes` });

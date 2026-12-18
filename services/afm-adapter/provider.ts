@@ -22,6 +22,7 @@ export interface AFMRequest {
   maxTokens?: number;
   timeoutMs?: number;
   temperature?: number;      // default 0 (greedy); >0 only for deliberate candidate sampling
+  images?: string[];         // image files the model looks at (macOS 27 on-device vision; apfel ≥ 1.15)
 }
 
 export interface AFMResult {

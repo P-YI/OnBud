@@ -13,7 +13,7 @@ export const LANG_NAME: Record<Lang, string> = { ko: "Korean", en: "English", ja
 const STOP: Record<"en" | "es" | "fr" | "de" | "pt" | "it", RegExp> = {
   // words or marks one language uses and the others do not (shared ones like "en", "que", "la" are left out)
   en: /\b(the|and|is|are|am|of|to|what|which|how|my|this|that|with|for|do|does|did|you|your|it|in|or|should|can|have|be|on|at|from|me|there|will|was)\b/g,
-  es: /\b(el|los|las|del|qué|cómo|cuál|está|están|una|por|para|y|con|hay|dos|frases)\b|[¿¡ñ]/g,
+  es: /\b(el|los|las|del|qué|cómo|cuál|está|están|una|por|para|y|con|hay|dos|frases|carpetas?|archivos?|ficheros?|también|además|según|siguientes|estos|estas)\b|[¿¡ñ]/g,
   fr: /\b(le|les|des|est|sont|et|une|dans|pour|avec|qui|ce|cette|ces|du|au|aux|où|très|deux|il y a|plusieurs|tels|telles|comme|aussi|mais|leur|leurs|pas|plus|sous|chaque)\b|\b[ldjcmnst]['’]\w|[êûœ]/g,
   de: /\b(der|die|das|und|ist|sind|nicht|ein|eine|mit|für|auf|wie|was|welche|welcher|wo|gibt|ich|im|den|dem|zwei|bitte)\b|[äöüß]/g,
   pt: /\b(os|as|do|da|dos|das|não|é|está|estão|são|em|no|na|com|uma|um|como|qual|quais|você|duas)\b|[ãõç]/g,

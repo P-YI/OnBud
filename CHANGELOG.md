@@ -3,6 +3,13 @@
 What each OnBud release added, newest first. Full notes per release are in `docs/release-notes-<version>.md`;
 downloads are on [GitHub Releases](https://github.com/P-YI/OnBud/releases).
 
+## [0.2.8](docs/release-notes-0.2.8.md) — 2026-12-18 · images
+- **Questions about photos and screenshots:** the on-device model sees the image together with its OCR text
+  (macOS 27, apfel 1.15+; 1.20 recommended); 27/27 on the image eval, about 1.3 s.
+- **Stop also stops apfel** (apfel 1.17.1+); setup and doctor recommend `brew upgrade apfel` when it is older.
+- Pasted text is answered from before project files and memory; short Spanish answers are recognized; folder
+  summaries give paths from the project root.
+
 ## [0.2.7](docs/release-notes-0.2.7.md) — 2026-11-25 · updates
 - **Update check, with your consent:** asked once; then OnBud checks GitHub once a day and shows what changed.
 - **Update on your click:** through Homebrew, or the release DMG checked against the published checksum (the old

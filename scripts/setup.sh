@@ -39,7 +39,14 @@ fi
 ok "Homebrew $(brew --version | head -1 | cut -d' ' -f2)"
 
 # 2. apfel
-if command -v apfel >/dev/null; then ok "apfel $(apfel --version 2>/dev/null | head -1)"
+if command -v apfel >/dev/null; then
+  ok "apfel $(apfel --version 2>/dev/null | head -1)"
+  # 1.17.1 cancels abandoned requests (Stop); image questions need 1.15+ and work best on 1.20.
+  AV="$(apfel --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)"
+  if [ -n "$AV" ] && [ "$(printf '%s\n1.17.1\n' "$AV" | sort -V | head -1)" != "1.17.1" ]; then
+    say "apfel $AV is older than 1.17.1: Stop cannot end its generation and image questions may not work."
+    ask "brew upgrade apfel?" && brew upgrade apfel || true
+  fi
 else
   say "apfel (https://github.com/Arthur-Ficial/apfel, MIT) serves Apple's on-device model to OnBud."
   ask "brew install apfel?" && brew install apfel || { echo "  OnBud cannot answer without apfel."; exit 1; }

@@ -2,7 +2,7 @@
   "id": "files",
   "version": "0.1.0",
   "contract": "1.1",
-  "description": "Finding files and folders on this Mac (name and content), folder overviews, questions about documents, spreadsheets and slides, action-item tables, CSV to JSON.",
+  "description": "Finding files and folders on this Mac (name and content), folder overviews, questions about documents, spreadsheets and slides, action-item tables, CSV to JSON. Questions about attached images: the on-device model sees the image together with its Vision OCR text.",
   "examples": [
     "Find the research paper PDF about Sparse Attention",
     "conf2026_final.pdf는 몇 쪽이야?",
@@ -16,7 +16,8 @@
     "local_sheet_lookup",
     "local_slides_outline",
     "local_extract_table",
-    "local_csv_json"
+    "local_csv_json",
+    "local_image_question"
   ],
   "capabilities": [
     "read",
@@ -51,6 +52,11 @@
     "csv_json": [
       "Convert data.csv to JSON",
       "results.csv를 json으로 바꿔줘"
+    ],
+    "image_question": [
+      "이 사진에 뭐가 있어?",
+      "What does this screenshot say?",
+      "이 차트에서 가장 높은 막대는?"
     ]
   }
 }

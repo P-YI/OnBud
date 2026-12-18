@@ -1,7 +1,8 @@
 // AFMProvider backed by apfel's OpenAI-compatible server on loopback.
 
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { execFileSync } from "node:child_process";
+import { readFileSync, unlinkSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AFMHealth, AFMProvider, AFMRequest, AFMResult } from "./provider.ts";
 import { forWire, validate } from "./schema.ts";
@@ -76,7 +77,7 @@ export class ApfelProvider implements AFMProvider {
       max_tokens: req.maxTokens ?? 512,
       messages: [
         { role: "system", content: req.system },
-        { role: "user", content: req.user },
+        { role: "user", content: req.images?.length ? [{ type: "text", text: req.user }, ...req.images.map((p) => ({ type: "image_url", image_url: { url: imageDataUrl(p) } }))] : req.user },
       ],
     };
     if (req.schema) {
@@ -131,4 +132,16 @@ export class ApfelProvider implements AFMProvider {
     if (errs.length) return { ...base, ok: false, failure: "schema_violation", detail: errs.slice(0, 3).join("; "), json };
     return { ...base, ok: true, json, text };
   }
+}
+
+/** An image as a data URL for the model: converted to JPEG and scaled to at most 1024 px on the long side (sips),
+ *  so a 12-megapixel photo is a few hundred KB, not tens of MB; the original is never changed. */
+export function imageDataUrl(path: string, maxSide = 1024): string {
+  const tmp = join(tmpdir(), `onbud-img-${process.pid}-${Math.random().toString(36).slice(2, 8)}.jpg`);
+  try {
+    const info = execFileSync("/usr/bin/sips", ["-g", "pixelWidth", "-g", "pixelHeight", path], { encoding: "utf8", timeout: 10_000 });
+    const side = Math.max(...[...info.matchAll(/pixel(?:Width|Height): (\d+)/g)].map((m) => Number(m[1])), 0);
+    execFileSync("/usr/bin/sips", ["-s", "format", "jpeg", "-s", "formatOptions", "80", ...(side > maxSide ? ["-Z", String(maxSide)] : []), path, "--out", tmp], { stdio: "ignore", timeout: 30_000 });
+    return `data:image/jpeg;base64,${readFileSync(tmp).toString("base64")}`;
+  } finally { try { unlinkSync(tmp); } catch { /* not made */ } }
 }
